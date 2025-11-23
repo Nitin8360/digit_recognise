@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digit Recognition - AI Model</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .input-methods {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .method-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .method-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .method-card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .canvas-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #drawingCanvas {
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            cursor: crosshair;
+            background: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .canvas-controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+
+        .camera-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #cameraVideo {
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            width: 300px;
+            height: 200px;
+            background: #f8f9fa;
+        }
+
+        #capturedImage {
+            border: 3px solid #28a745;
+            border-radius: 10px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .camera-controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .prediction-results {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            color: white;
+            text-align: center;
+        }
+
+        .prediction-results h3 {
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .prediction-display {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .predicted-digit {
+            font-size: 4em;
+            font-weight: bold;
+            background: white;
+            color: #333;
+            border-radius: 50%;
+            width: 100px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .confidence-bar {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .confidence-label {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: white;
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .probabilities-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .probability-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .probability-item.highest {
+            border-color: white;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .error-message {
+            background: #dc3545;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            .input-methods {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                margin: 10px;
+                padding: 20px;
+            }
+            
+            #drawingCanvas {
+                width: 250px;
+                height: 250px;
+            }
+            
+            .probabilities-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Digit Recognition</h1>
+            <p>Draw a digit or use your camera to get AI predictions!</p>
+        </div>
+
+        <div class="input-methods">
+            <!-- Drawing Method -->
+            <div class="method-card">
+                <h3>✍️ Draw with Mouse</h3>
+                <p style="color: #666; margin-bottom: 15px; font-size: 0.9em;">
+                    💡 <strong>Tips:</strong> Draw large, centered digits using thick strokes. Fill the canvas area well.
+                </p>
+                <div class="canvas-container">
+                    <canvas id="drawingCanvas" width="280" height="280"></canvas>
+                    <div class="canvas-controls">
+                        <button class="btn btn-primary" onclick="predictDrawing()">🔮 Predict</button>
+                        <button class="btn btn-secondary" onclick="clearCanvas()">🗑️ Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camera Method -->
+            <div class="method-card">
+                <h3>📷 Camera Input</h3>
+                <p style="color: #666; margin-bottom: 15px; font-size: 0.9em;">
+                    💡 <strong>Tips:</strong> Use dark pen on white paper. Ensure good lighting and center the digit.
+                </p>
+                <div class="camera-container">
+                    <video id="cameraVideo" autoplay playsinline></video>
+                    <canvas id="captureCanvas" style="display: none;"></canvas>
+                    <img id="capturedImage" width="280" height="180">
+                    <div class="camera-controls">
+                        <button class="btn btn-primary" onclick="startCamera()">📹 Start Camera</button>
+                        <button class="btn btn-secondary" onclick="captureImage()">📸 Capture</button>
+                        <button class="btn btn-primary" onclick="predictCamera()">🔮 Predict</button>
+                        <button class="btn btn-danger" onclick="stopCamera()">⏹️ Stop</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="predictionResults" class="prediction-results hidden">
+            <h3>🎯 Prediction Results</h3>
+            <div class="prediction-display">
+                <div class="predicted-digit" id="predictedDigit">?</div>
+                <div class="confidence-bar">
+                    <div class="confidence-label">Confidence: <span id="confidenceValue">0%</span></div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="confidenceBar" style="width: 0%;">0%</div>
+                    </div>
+                </div>
+            </div>
+            <div class="probabilities-grid" id="probabilitiesGrid"></div>
+        </div>
+
+        <!-- Error Messages -->
+        <div id="errorMessage" class="error-message hidden"></div>
+    </div>
+
+    <script>
+        // Canvas Drawing Variables
+        let canvas = document.getElementById('drawingCanvas');
+        let ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        // Camera Variables
+        let video = document.getElementById('cameraVideo');
+        let captureCanvas = document.getElementById('captureCanvas');
+        let captureCtx = captureCanvas.getContext('2d');
+        let stream = null;
+        let capturedImageData = null;
+
+        // Initialize canvas
+        function initCanvas() {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 20;  // Thicker line for better recognition
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.imageSmoothingEnabled = false;  // Crisp edges
+        }
+
+        // Canvas drawing events
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+
+        // Touch events for mobile
+        canvas.addEventListener('touchstart', handleTouch);
+        canvas.addEventListener('touchmove', handleTouch);
+        canvas.addEventListener('touchend', stopDrawing);
+
+        function startDrawing(e) {
+            isDrawing = true;
+            [lastX, lastY] = getMousePos(e);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            [lastX, lastY] = getMousePos(e);
+            ctx.lineTo(lastX, lastY);
+            ctx.stroke();
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        function handleTouch(e) {
+            e.preventDefault();
+            let touch = e.touches[0];
+            let mouseEvent = new MouseEvent(e.type === 'touchstart' ? 'mousedown' : 
+                                          e.type === 'touchmove' ? 'mousemove' : 'mouseup', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        }
+
+        function getMousePos(e) {
+            let rect = canvas.getBoundingClientRect();
+            return [
+                (e.clientX - rect.left) * (canvas.width / rect.width),
+                (e.clientY - rect.top) * (canvas.height / rect.height)
+            ];
+        }
+
+        function clearCanvas() {
+            initCanvas();
+            hideResults();
+        }
+
+        // Camera functions
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: 640, 
+                        height: 480,
+                        facingMode: 'environment' // Try to use back camera
+                    } 
+                });
+                video.srcObject = stream;
+                video.style.display = 'block';
+                document.getElementById('capturedImage').style.display = 'none';
+                hideError();
+            } catch (err) {
+                showError('Could not access camera: ' + err.message);
+            }
+        }
+
+        function captureImage() {
+            if (!stream) {
+                showError('Please start camera first');
+                return;
+            }
+
+            captureCanvas.width = video.videoWidth;
+            captureCanvas.height = video.videoHeight;
+            captureCtx.drawImage(video, 0, 0);
+            
+            capturedImageData = captureCanvas.toDataURL('image/jpeg');
+            
+            let capturedImg = document.getElementById('capturedImage');
+            capturedImg.src = capturedImageData;
+            capturedImg.style.display = 'block';
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+                video.style.display = 'block';
+                document.getElementById('capturedImage').style.display = 'none';
+            }
+        }
+
+        // Prediction functions
+        async function predictDrawing() {
+            let imageData = canvas.toDataURL('image/png');
+            await makePrediction('/predict_drawing', { image: imageData });
+        }
+
+        async function predictCamera() {
+            if (!capturedImageData) {
+                showError('Please capture an image first');
+                return;
+            }
+            await makePrediction('/predict_camera', { image: capturedImageData });
+        }
+
+        async function makePrediction(endpoint, data) {
+            try {
+                showLoading();
+                
+                let response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                let result = await response.json();
+                
+                if (result.success) {
+                    showResults(result);
+                    hideError();
+                } else {
+                    showError(result.error);
+                }
+            } catch (error) {
+                showError('Prediction failed: ' + error.message);
+            }
+        }
+
+        function showResults(result) {
+            document.getElementById('predictedDigit').textContent = result.predicted_digit;
+            document.getElementById('confidenceValue').textContent = result.confidence + '%';
+            
+            let confidenceBar = document.getElementById('confidenceBar');
+            confidenceBar.style.width = result.confidence + '%';
+            confidenceBar.textContent = result.confidence + '%';
+            
+            // Show probability distribution
+            let grid = document.getElementById('probabilitiesGrid');
+            grid.innerHTML = '';
+            
+            result.probabilities.forEach((prob, index) => {
+                let item = document.createElement('div');
+                item.className = 'probability-item';
+                if (index === result.predicted_digit) {
+                    item.classList.add('highest');
+                }
+                item.innerHTML = `<div><strong>${index}</strong></div><div>${prob.toFixed(1)}%</div>`;
+                grid.appendChild(item);
+            });
+            
+            document.getElementById('predictionResults').classList.remove('hidden');
+        }
+
+        function showLoading() {
+            document.getElementById('predictedDigit').textContent = '...';
+            document.getElementById('confidenceValue').textContent = 'Loading...';
+            document.getElementById('confidenceBar').style.width = '0%';
+            document.getElementById('predictionResults').classList.remove('hidden');
+        }
+
+        function hideResults() {
+            document.getElementById('predictionResults').classList.add('hidden');
+        }
+
+        function showError(message) {
+            let errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.classList.remove('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').classList.add('hidden');
+        }
+
+        // Initialize
+        initCanvas();
+    </script>
+</body>
+</html>
